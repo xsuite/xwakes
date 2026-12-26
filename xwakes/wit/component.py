@@ -685,18 +685,13 @@ class ComponentResonator(Component):
                          name="Resonator")
 
     def impedance(self, f):
-        f = np.atleast_1d(f)
-        f_r = self.f_r
-        q = self.q
-        r = self.r
-        factor = self.factor
-        plane = self.plane
-        if plane == 'z':
-            out = factor * r / (1 - 1j * q * (f_r / f - f / f_r))
-        else:
-            out = factor * (f_r * r) / (f * (1 - 1j * q * (f_r / f - f / f_r)))
-
-        return out
+        # Scale by f / f_r to remove the apparent singularity at f = 0.
+        ratio = np.atleast_1d(f) / self.f_r
+        denominator = ratio + 1j * self.q * (ratio - 1) * (ratio + 1)
+        numerator = self.factor * self.r
+        if self.plane == 'z':
+            numerator = numerator * ratio
+        return numerator / denominator
 
 
     def wake(self, t):
