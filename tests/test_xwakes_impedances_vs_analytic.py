@@ -18,6 +18,22 @@ from scipy.interpolate import interp1d
 test_data_folder = pathlib.Path(
     __file__).parent.joinpath('../test_data').absolute()
 
+
+@pytest.mark.parametrize('kind', ['longitudinal', 'dipolar_x', 'dipolar_y'])
+def test_resonator_impedance_at_zero_frequency(kind):
+    r, q, f_r, factor = 1e6, 10, 5_000_000_000, 0.5
+    component = xw.wit.ComponentResonator(kind=kind, r=r, q=q, f_r=f_r,
+                                          factor=factor)
+    dc = 0j if kind == 'longitudinal' else 1j * factor * r / q
+    peak = factor * r
+    negative_peak = peak if kind == 'longitudinal' else -peak
+
+    with np.errstate(divide='raise', invalid='raise'):
+        np.testing.assert_allclose(component.impedance(0), [dc])
+        np.testing.assert_allclose(component.impedance([-f_r, 0, f_r]),
+                                   [negative_peak, dc, peak])
+
+
 @pytest.mark.parametrize('wake_type', ['dipolar', 'quadrupolar'])
 @pytest.mark.parametrize('plane', ['x', 'y'])
 def test_impedances_vs_analytic_resonator_transverse(wake_type, plane):
